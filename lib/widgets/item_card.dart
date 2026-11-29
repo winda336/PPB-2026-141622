@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/utils.dart';
 import '../models/item_model.dart';
+import 'laporan_lama_badge.dart';
 import 'status_chip.dart';
 
 /// Kartu satu laporan di daftar Beranda.
@@ -64,6 +65,10 @@ class ItemCard extends StatelessWidget {
                     Text(line2,
                         style: TextStyle(
                             color: Colors.grey.shade600, fontSize: 12)),
+                    if (item.isLaporanLama) ...[
+                      const SizedBox(height: 6),
+                      LaporanLamaBadge(item: item),
+                    ],
                   ],
                 ),
               ),
