@@ -10,12 +10,18 @@ class ItemsRepository {
   final FirebaseAuth _auth;
 
   // Menampilkan barang temuan aktif
-  // hanya pada pos milik satpam.
-  Stream<QuerySnapshot<Map<String, dynamic>>> titipanAktif(String idPos) {
+  // dari seluruh pos yang dikelola satpam.
+  Stream<QuerySnapshot<Map<String, dynamic>>> titipanAktif(
+    List<String> idPosList,
+  ) {
+    if (idPosList.isEmpty) {
+      throw ArgumentError('Daftar pos satpam tidak boleh kosong.');
+    }
+
     return _db
         .collection('items')
         .where('tipe', isEqualTo: 'ditemukan')
-        .where('idPos', isEqualTo: idPos)
+        .where('idPos', whereIn: idPosList)
         .where('status', isEqualTo: 'aktif')
         .orderBy('diperbaruiPada', descending: true)
         .snapshots();

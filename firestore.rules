@@ -28,7 +28,10 @@ service cloud.firestore {
     function satpamFor(posId) {
       return hasProfile()
         && get(userPath()).data.role == 'satpam'
-        && get(userPath()).data.get('idPos', '') == posId;
+        && posId in get(userPath()).data.get(
+          'idPosList',
+          [get(userPath()).data.get('idPos', '')]
+        );
     }
 
     // ==============================

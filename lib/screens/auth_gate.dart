@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-
 import '../services/auth_service.dart';
 import 'login_page.dart';
 import '../features/navigation/main_navigation.dart';
@@ -63,9 +62,25 @@ class AuthGate extends StatelessWidget {
 
             if (data['role'] == 'satpam') {
               final idPos = data['idPos'];
+              final rawIdPosList = data['idPosList'];
 
-              if (idPos is String && idPos.isNotEmpty) {
-                return SatpamDashboardPage(idPos: idPos);
+              final List<String> idPosList = [];
+
+              if (rawIdPosList is List) {
+                idPosList.addAll(
+                  rawIdPosList
+                      .whereType<String>()
+                      .where((id) => id.isNotEmpty)
+                      .toSet(),
+                );
+              } else if (!data.containsKey('idPosList')) {
+                if (idPos is String && idPos.isNotEmpty) {
+                  idPosList.add(idPos);
+                }
+              }
+
+              if (idPosList.isNotEmpty) {
+                return SatpamDashboardPage(idPosList: idPosList);
               }
 
               return const _ProfileIssue(
