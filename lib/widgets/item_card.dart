@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../core/utils.dart';
 import '../models/item_model.dart';
 import 'laporan_lama_badge.dart';
 import 'status_chip.dart';
+import 'item_photo.dart';
 
 /// Kartu satu laporan di daftar Beranda.
 class ItemCard extends StatelessWidget {
@@ -33,13 +35,7 @@ class ItemCard extends StatelessWidget {
                 child: SizedBox(
                   width: 64,
                   height: 64,
-                  child: item.fotoUrl != null
-                      ? Image.network(item.fotoUrl!, fit: BoxFit.cover)
-                      : Container(
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.image_outlined,
-                              color: Colors.grey),
-                        ),
+                  child: ItemPhoto(fotoUrl: item.fotoUrl),
                 ),
               ),
               const SizedBox(width: 12),
@@ -50,11 +46,15 @@ class ItemCard extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(item.nama,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 16)),
+                          child: Text(
+                            item.nama,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         StatusChip(item: item),
@@ -62,9 +62,13 @@ class ItemCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(line1, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(line2,
-                        style: TextStyle(
-                            color: Colors.grey.shade600, fontSize: 12)),
+                    Text(
+                      line2,
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 12,
+                      ),
+                    ),
                     if (item.isLaporanLama) ...[
                       const SizedBox(height: 6),
                       LaporanLamaBadge(item: item),
