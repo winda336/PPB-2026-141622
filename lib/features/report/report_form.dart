@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../models/pos_model.dart';
@@ -9,8 +13,12 @@ import '../../services/report_service.dart';
 ///   tipe = hilang     -> form barang hilang (adegan 3)
 ///   tipe = ditemukan  -> form barang ditemukan (adegan 5), ada pilihan pos
 class ReportForm extends StatefulWidget {
-  const ReportForm(
-      {super.key, required this.tipe, this.onSubmitted, this.service});
+  const ReportForm({
+    super.key,
+    required this.tipe,
+    this.onSubmitted,
+    this.service,
+  });
   final String tipe;
   final VoidCallback? onSubmitted;
   final ReportService? service;
@@ -30,6 +38,10 @@ class _ReportFormState extends State<ReportForm> {
   PosModel? _pos;
   DateTime _tanggal = DateTime.now();
   bool _saving = false;
+
+  final _picker = ImagePicker();
+  XFile? _foto;
+  Uint8List? _fotoBytes;
 
   bool get _ditemukan => widget.tipe == AppConst.tipeDitemukan;
 
@@ -53,6 +65,87 @@ class _ReportFormState extends State<ReportForm> {
   void _snack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
+  Future<void> _pilihFoto(ImageSource source) async {
+    try {
+      final x = await _picker.pickImage(
+        source: source,
+        maxWidth: 600,
+        imageQuality: 50,
+      );
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _foto = x;
+        _fotoBytes = bytes;
+      });
+    } catch (e) {
+      if (mounted) _snack('Gagal memilih foto: $e');
+    }
+  }
+
+  void _sheetFoto() {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Ambil foto'),
+              onTap: () {
+                Navigator.pop(context);
+                _pilihFoto(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Pilih dari galeri'),
+              onTap: () {
+                Navigator.pop(context);
+                _pilihFoto(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFotoPicker() {
+    if (_fotoBytes == null) {
+      return OutlinedButton.icon(
+        onPressed: _saving ? null : _sheetFoto,
+        icon: const Icon(Icons.add_a_photo_outlined),
+        label: const Text('Tambah foto (opsional)'),
+      );
+    }
+    return Stack(
+      alignment: Alignment.topRight,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            _fotoBytes!,
+            height: 180,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          ),
+        ),
+        IconButton.filled(
+          onPressed: _saving
+              ? null
+              : () => setState(() {
+                  _foto = null;
+                  _fotoBytes = null;
+                }),
+          icon: const Icon(Icons.close),
+        ),
+      ],
+    );
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final user = FirebaseAuth.instance.currentUser;
@@ -62,19 +155,24 @@ class _ReportFormState extends State<ReportForm> {
     }
     setState(() => _saving = true);
     try {
-      final nama = await _service.getNamaPelapor(user.uid,
-          fallback: user.displayName ?? user.email ?? 'Pengguna');
-      await _service.submit(ReportInput(
-        tipe: widget.tipe,
-        nama: _namaC.text,
-        kategori: _kategori!,
-        fakultas: _fakultas!,
-        tanggalKejadian: _tanggal,
-        catatanTambahan: _catatanC.text,
-        pos: _pos,
-        idPelapor: user.uid,
-        namaPelapor: nama,
-      ));
+      final nama = await _service.getNamaPelapor(
+        user.uid,
+        fallback: user.displayName ?? user.email ?? 'Pengguna',
+      );
+      await _service.submit(
+        ReportInput(
+          tipe: widget.tipe,
+          nama: _namaC.text,
+          kategori: _kategori!,
+          fakultas: _fakultas!,
+          tanggalKejadian: _tanggal,
+          catatanTambahan: _catatanC.text,
+          pos: _pos,
+          idPelapor: user.uid,
+          namaPelapor: nama,
+          foto: _foto,
+        ),
+      );
       if (!mounted) return;
       _snack('Laporan berhasil dikirim.');
       _formKey.currentState!.reset();
@@ -85,6 +183,8 @@ class _ReportFormState extends State<ReportForm> {
         _fakultas = null;
         _pos = null;
         _tanggal = DateTime.now();
+        _foto = null;
+        _fotoBytes = null;
       });
       widget.onSubmitted?.call();
     } catch (e) {
@@ -124,7 +224,8 @@ class _ReportFormState extends State<ReportForm> {
           DropdownButtonFormField<String>(
             value: _fakultas,
             decoration: InputDecoration(
-                labelText: _ditemukan ? 'Lokasi ditemukan' : 'Lokasi hilang'),
+              labelText: _ditemukan ? 'Lokasi ditemukan' : 'Lokasi hilang',
+            ),
             items: [
               for (final f in AppConst.fakultas)
                 DropdownMenuItem(value: f, child: Text(f)),
@@ -135,17 +236,15 @@ class _ReportFormState extends State<ReportForm> {
             }),
             validator: (v) => v == null ? 'Pilih fakultas' : null,
           ),
-          if (_ditemukan) ...[
-            const SizedBox(height: 14),
-            _buildPosDropdown(),
-          ],
+          if (_ditemukan) ...[const SizedBox(height: 14), _buildPosDropdown()],
           const SizedBox(height: 14),
           InkWell(
             onTap: _pilihTanggal,
             child: InputDecorator(
               decoration: const InputDecoration(
-                  labelText: 'Tanggal kejadian',
-                  suffixIcon: Icon(Icons.calendar_today_outlined)),
+                labelText: 'Tanggal kejadian',
+                suffixIcon: Icon(Icons.calendar_today_outlined),
+              ),
               child: Text(formatTanggal(_tanggal)),
             ),
           ),
@@ -154,9 +253,12 @@ class _ReportFormState extends State<ReportForm> {
             controller: _catatanC,
             maxLines: 3,
             decoration: const InputDecoration(
-                labelText: 'Catatan tambahan (detail lokasi)',
-                alignLabelWithHint: true),
+              labelText: 'Catatan tambahan (detail lokasi)',
+              alignLabelWithHint: true,
+            ),
           ),
+          const SizedBox(height: 14),
+          _buildFotoPicker(),
           if (_ditemukan) ...[
             const SizedBox(height: 12),
             Text(
@@ -171,7 +273,8 @@ class _ReportFormState extends State<ReportForm> {
                 ? const SizedBox(
                     height: 18,
                     width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Text('Kirim laporan'),
           ),
         ],
@@ -183,8 +286,10 @@ class _ReportFormState extends State<ReportForm> {
     if (_fakultas == null) {
       return const InputDecorator(
         decoration: InputDecoration(labelText: 'Dititipkan di'),
-        child:
-            Text('Pilih fakultas dulu', style: TextStyle(color: Colors.grey)),
+        child: Text(
+          'Pilih fakultas dulu',
+          style: TextStyle(color: Colors.grey),
+        ),
       );
     }
     return StreamBuilder<List<PosModel>>(
@@ -194,8 +299,10 @@ class _ReportFormState extends State<ReportForm> {
         if (snap.hasData && list.isEmpty) {
           return const InputDecorator(
             decoration: InputDecoration(labelText: 'Dititipkan di'),
-            child: Text('Belum ada pos untuk fakultas ini',
-                style: TextStyle(color: Colors.red)),
+            child: Text(
+              'Belum ada pos untuk fakultas ini',
+              style: TextStyle(color: Colors.red),
+            ),
           );
         }
         return DropdownButtonFormField<PosModel>(
