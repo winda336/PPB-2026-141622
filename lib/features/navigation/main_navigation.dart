@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../services/auth_service.dart';
 import '../home/home_page.dart';
+import '../profile/profile_page.dart';
 import '../report/report_form_page.dart'; // dari bagian Winda
 
 /// Navigasi utama: Beranda | Tambah Laporan | Profil
@@ -22,7 +22,7 @@ class _MainNavigationState extends State<MainNavigation> {
           const HomePage(),
           // setelah laporan terkirim, kembali ke Beranda
           ReportFormPage(onSubmitted: () => setState(() => _index = 0)),
-          const _ProfileTab(),
+          const ProfilePage(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -45,19 +45,4 @@ class _MainNavigationState extends State<MainNavigation> {
       ),
     );
   }
-}
-
-/// Sementara: hanya tombol Keluar. Bisa diganti halaman Profil lengkap.
-class _ProfileTab extends StatelessWidget {
-  const _ProfileTab();
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Profil')),
-        body: Center(
-          child: FilledButton(
-            onPressed: () => AuthService().logout(),
-            child: const Text('Keluar'),
-          ),
-        ),
-      );
 }

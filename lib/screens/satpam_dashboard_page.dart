@@ -1,14 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-
 import '../services/auth_service.dart';
 import '../services/items_repository.dart';
 import 'edit_item_page.dart';
 
 class SatpamDashboardPage extends StatefulWidget {
-  const SatpamDashboardPage({super.key, required this.idPos});
+  const SatpamDashboardPage({
+    super.key,
+    required this.idPosList,
+  });
 
-  final String idPos;
+  final List<String> idPosList;
 
   @override
   State<SatpamDashboardPage> createState() => _SatpamDashboardPageState();
@@ -222,27 +224,15 @@ class _SatpamDashboardPageState extends State<SatpamDashboardPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              future: FirebaseFirestore.instance
-                  .collection('pos')
-                  .doc(widget.idPos)
-                  .get(),
-              builder: (context, snapshot) {
-                final namaPos =
-                    snapshot.data?.data()?['nama'] as String? ??
-                    'Pos: ${widget.idPos}';
-
-                return Text(
-                  namaPos,
-                  style: Theme.of(context).textTheme.titleMedium,
-                );
-              },
+            child: Text(
+              'Mengelola ${widget.idPosList.length} pos satpam',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
 
           Expanded(
             child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: _repo.titipanAktif(widget.idPos),
+              stream: _repo.titipanAktif(widget.idPosList),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(
@@ -266,7 +256,7 @@ class _SatpamDashboardPageState extends State<SatpamDashboardPage> {
                   return const Center(
                     child: Text(
                       'Belum ada barang aktif '
-                      'di pos ini.',
+                      'di seluruh pos yang dikelola.',
                     ),
                   );
                 }
@@ -311,8 +301,12 @@ class _SatpamDashboardPageState extends State<SatpamDashboardPage> {
                               'Fakultas: '
                               '${item['fakultas'] ?? '-'}',
                             ),
+                            Text(
+                              'Dititipkan di: '
+                              '${item['namaPos'] ?? '-'}',
+                            ),
 
-                            if (catatan.isNotEmpty) Text('Lokasi: $catatan'),
+                            if (catatan.isNotEmpty) Text('Catatan tambahan: $catatan'),
 
                             const SizedBox(height: 8),
 

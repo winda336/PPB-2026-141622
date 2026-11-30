@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import '../../core/item_filter.dart';
 import '../../models/item_model.dart';
 import '../../services/item_repository.dart';
 import '../../widgets/item_card.dart';
+import '../../widgets/search_filter_bar.dart';
 import '../../widgets/state_views.dart';
 import '../detail/item_detail_page.dart';
 
 /// Beranda: daftar laporan hilang & ditemukan dari Firestore.
+/// Pencarian + filter (jenis, kategori, fakultas, pos, laporan lama)
+/// ditangani oleh [ItemFilter] dan [SearchFilterBar].
 class HomePage extends StatefulWidget {
   const HomePage({super.key, this.repository});
   final ItemRepository? repository;
@@ -18,84 +22,64 @@ class _HomePageState extends State<HomePage> {
   late final Stream<List<ItemModel>> _stream =
       (widget.repository ?? ItemRepository()).watchItems();
 
-  String _jenis = 'semua'; // semua / hilang / ditemukan
-  String _query = '';
-
-  List<ItemModel> _filter(List<ItemModel> all) {
-    return all.where((i) {
-      if (i.isSelesai) return false; // yang selesai tidak tampil di beranda
-      if (i.isLaporanLama) return false; // > 14 hari disembunyikan
-      if (_jenis != 'semua' && i.tipe != _jenis) return false;
-      if (_query.isNotEmpty &&
-          !i.nama.toLowerCase().contains(_query.toLowerCase())) {
-        return false;
-      }
-      return true;
-    }).toList();
-  }
+  ItemFilter _filter = const ItemFilter();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Beranda')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Cari nama barang...',
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
+      body: StreamBuilder<List<ItemModel>>(
+        stream: _stream,
+        builder: (context, snap) {
+          if (snap.hasError) return ErrorView(error: snap.error!);
+          if (!snap.hasData) return const LoadingView();
+
+          // Yang sudah selesai tidak tampil di beranda.
+          // Laporan lama (> 14 hari) tetap tampil, diberi penanda di kartu.
+          final semua = snap.data!.where((i) => !i.isSelesai).toList();
+          final hasil = _filter.apply(semua);
+
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: SearchFilterBar(
+                  filter: _filter,
+                  allItems: semua,
+                  onChanged: (f) => setState(() => _filter = f),
+                ),
               ),
-              onChanged: (v) => setState(() => _query = v.trim()),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final e in const {
-                  'semua': 'Semua',
-                  'hilang': 'Hilang',
-                  'ditemukan': 'Ditemukan',
-                }.entries)
-                  ChoiceChip(
-                    label: Text(e.value),
-                    selected: _jenis == e.key,
-                    onSelected: (_) => setState(() => _jenis = e.key),
+              if (_filter.isActive)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('${hasil.length} laporan ditemukan',
+                        style: Theme.of(context).textTheme.bodySmall),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: StreamBuilder<List<ItemModel>>(
-              stream: _stream,
-              builder: (context, snap) {
-                if (snap.hasError) return ErrorView(error: snap.error!);
-                if (!snap.hasData) return const LoadingView();
-                final items = _filter(snap.data!);
-                if (items.isEmpty) {
-                  return const EmptyView(
-                      message: 'Belum ada laporan yang cocok.');
-                }
-                return ListView.builder(
-                  itemCount: items.length,
-                  itemBuilder: (_, i) => ItemCard(
-                    item: items[i],
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => ItemDetailPage(item: items[i])),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+                ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: hasil.isEmpty
+                    ? const EmptyView(
+                        message: 'Belum ada laporan yang cocok.')
+                    : ListView.builder(
+                        itemCount: hasil.length,
+                        itemBuilder: (_, i) => ItemCard(
+                          item: hasil[i],
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ItemDetailPage(item: hasil[i]),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
