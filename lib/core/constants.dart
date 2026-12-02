@@ -31,5 +31,11 @@ class AppConst {
     'FMIPA',
     'FIB',
     'Fakultas Psikologi',
+    'FATISDA',
+    'FKOR',
+    'FSRD',
+    'Fakultas Peternakan',
+    'Pascasarjana',
+    'Sekolah Vokasi',
   ];
 }
