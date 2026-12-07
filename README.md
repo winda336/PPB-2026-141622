@@ -1,17 +1,44 @@
-# campus_lost_found
+# Campus Lost & Found
 
-A new Flutter project.
+Aplikasi mobile untuk membantu mahasiswa Universitas Sebelas Maret melaporkan dan mencari barang hilang atau ditemukan, serta membantu satpam mengelola titipan dan serah terima barang.
 
-## Getting Started
+Final Project Pemrograman Perangkat Bergerak — PTIK FKIP UNS, 2026/2027.
 
-This project is a starting point for a Flutter application.
+## Fitur Utama
 
-A few resources to get you started if this is your first Flutter project:
+**Pengguna**
+- Registrasi, login, dan profil.
+- Laporan barang hilang dan ditemukan dengan foto opsional.
+- Pencarian, filter, detail barang, dan penanda laporan lebih dari 14 hari.
+- Laporan Saya: edit, hapus, dan tandai selesai laporan hilang milik sendiri.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+**Satpam**
+- Dashboard titipan berdasarkan pos (multi-pos).
+- Edit, hapus, dan pencatatan serah terima barang.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Teknologi
+
+Flutter, Dart, Firebase Authentication, Cloud Firestore, dan Firestore Security Rules. Data disimpan dalam koleksi `users`, `items`, dan `pos`, dengan pembatasan hak akses sesuai peran.
+
+## Cara Menjalankan
+
+Pastikan Flutter SDK, emulator/perangkat Android, dan konfigurasi Firebase tersedia. Jika menggunakan proyek Firebase sendiri, aktifkan autentikasi Email/Password, konfigurasi FlutterFire, terapkan rules dan indeks, serta siapkan data pos dan akun satpam.
+
+```bash
+git clone https://github.com/winda336/PPB-2026-141622.git
+cd PPB-2026-141622
+flutter pub get
+flutter run
+```
+
+## Tim Pengembang
+
+| Nama | NIM | Kontribusi |
+| --- | --- | --- |
+| Merallda Prisca Daniza | K3524014 | Beranda, pencarian, filter, detail, dan UI |
+| Winda Luthfi Itsnaini | K3524016 | Form laporan, foto, dan Laporan Saya |
+| Aliswandani Nashifa S. P. | K3524022 | Firebase, autentikasi, satpam, dan Security Rules |
+
+## Dokumentasi
+- Demo : 
+- Pengujian : https://docs.google.com/document/d/1PvBB4SVEv3qNf08oQLAyqoDubEB3mHKl/edit?usp=sharing&ouid=104848173937028241258&rtpof=true&sd=true 
