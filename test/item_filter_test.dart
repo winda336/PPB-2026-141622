@@ -84,18 +84,64 @@ void main() {
   });
 
   group('Laporan lama', () {
-    test('> batas hari dan belum selesai -> lama', () {
+    test('temuan > batas hari dan belum selesai -> lama', () {
       expect(data[0].isLaporanLama, isTrue);
     });
-    test('di bawah batas -> bukan lama', () {
+    test('temuan di bawah batas -> bukan lama', () {
       expect(data[1].isLaporanLama, isFalse);
     });
     test('sudah selesai -> bukan lama', () {
       expect(data[3].isLaporanLama, isFalse);
     });
+    test('hilang > batas hari dan belum selesai -> lama', () {
+      final hilangLama = buat(
+        id: '5',
+        nama: 'KTM',
+        tipe: AppConst.tipeHilang,
+        idPos: null,
+        umurHari: 20,
+      );
+      expect(hilangLama.isLaporanLama, isTrue);
+      expect(hilangLama.umurLaporanHari, greaterThan(14));
+    });
+    test('hilang baru (3 hari) -> bukan lama', () {
+      final hilangBaru = buat(
+        id: '6',
+        nama: 'KTM',
+        tipe: AppConst.tipeHilang,
+        idPos: null,
+        umurHari: 3,
+      );
+      expect(hilangBaru.isLaporanLama, isFalse);
+    });
+    test('hilang lama tapi sudah selesai -> bukan lama', () {
+      final hilangSelesai = buat(
+        id: '7',
+        nama: 'KTM',
+        tipe: AppConst.tipeHilang,
+        idPos: null,
+        status: AppConst.statusSelesai,
+        umurHari: 40,
+      );
+      expect(hilangSelesai.isLaporanLama, isFalse);
+    });
     test('filter hanyaLama', () {
       final r = const ItemFilter(hanyaLama: true).apply(data);
       expect(r.map((e) => e.id), ['1']);
+    });
+    test('filter hanyaLama ikut menyaring laporan hilang yang lama', () {
+      final campur = [
+        ...data,
+        buat(
+          id: '5',
+          nama: 'KTM',
+          tipe: AppConst.tipeHilang,
+          idPos: null,
+          umurHari: 20,
+        ),
+      ];
+      final r = const ItemFilter(hanyaLama: true).apply(campur);
+      expect(r.map((e) => e.id), ['1', '5']);
     });
   });
 }

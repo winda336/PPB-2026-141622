@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants.dart';
 import '../../core/app_theme.dart';
 import '../../core/utils.dart';
 import '../../models/item_model.dart';
@@ -15,6 +16,11 @@ class ItemDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lokasiLabel = item.isDitemukan ? 'Ditemukan di' : 'Hilang di';
+
+    // Aturan "laporan lama" ada di ItemModel (satu sumber untuk semua layar).
+    final laporanLama = item.isLaporanLama;
+    final hariLewat = item.umurLaporanHari;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Detail barang')),
       body: ListView(
@@ -51,7 +57,8 @@ class ItemDetailPage extends StatelessWidget {
                     color: AppTheme.primary,
                     icon: Icons.place_outlined,
                     title: 'Ambil di ${item.namaPos ?? '-'}',
-                    body: 'Bawa identitas untuk diverifikasi satpam saat mengambil.',
+                    body:
+                        'Bawa identitas untuk diverifikasi satpam saat mengambil.',
                   ),
                 if (item.isSelesai)
                   _InfoBox(
@@ -62,6 +69,20 @@ class ItemDetailPage extends StatelessWidget {
                         'Diserahkan kepada ${item.diserahkanKepada ?? '-'}'
                         '${item.diserahkanPada != null ? ' pada ${formatTanggal(item.diserahkanPada!)}' : ''}.',
                   ),
+                if (laporanLama) ...[
+                  const SizedBox(height: 12),
+                  _InfoBox(
+                    color: Colors.orange.shade800,
+                    icon: Icons.schedule,
+                    title:
+                        'Laporan lebih dari ${AppConst.batasHariLaporanLama} hari',
+                    body: item.isDitemukan
+                        ? 'Barang ini sudah $hariLewat hari di pos tanpa diperbarui. '
+                            'Segera ambil atau tanyakan ke satpam.'
+                        : 'Laporan ini sudah $hariLewat hari. '
+                            'Kalau barangnya sudah ditemukan, tandai selesai di tab Laporan Saya.',
+                  ),
+                ],
                 const SizedBox(height: 16),
                 const Text(
                   'Catatan tambahan (detail lokasi)',
@@ -101,8 +122,8 @@ class _InfoBox extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: color.withOpacity(0.08),
-      border: Border.all(color: color.withOpacity(0.4)),
+      color: color.withValues(alpha: 0.08),
+      border: Border.all(color: color.withValues(alpha: 0.4)),
       borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
