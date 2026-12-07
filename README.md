@@ -40,5 +40,5 @@ flutter run
 | Aliswandani Nashifa S. P. | K3524022 | Firebase, autentikasi, satpam, dan Security Rules |
 
 ## Dokumentasi
-- Demo : 
+- Demo : https://drive.google.com/file/d/1dojh46Fqqyks3uIMLUKlIZDUFVio4fw8/view?usp=sharing (Web) & https://drive.google.com/file/d/10Vhyecc-cV83Fr0NApqHQm3YbYt0ukp2/view?usp=drive_link (mobile)
 - Pengujian : https://docs.google.com/document/d/1PvBB4SVEv3qNf08oQLAyqoDubEB3mHKl/edit?usp=sharing&ouid=104848173937028241258&rtpof=true&sd=true 
