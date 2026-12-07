@@ -52,12 +52,16 @@ class ItemModel {
     return isHilang ? 'Hilang' : 'Di pos';
   }
 
-  /// Barang di pos yang sudah > 14 hari tanpa diperbarui satpam
+  /// Umur laporan dalam hari.
+  /// Temuan: sejak terakhir diperbarui satpam. Hilang: sejak dibuat.
+  int get umurLaporanHari => DateTime.now()
+      .difference(isDitemukan ? diperbaruiPada : createdAt)
+      .inDays;
+
+  /// Laporan yang belum selesai dan sudah lewat batas hari
+  /// (satu aturan untuk kartu, detail, dan filter).
   bool get isLaporanLama =>
-      isDitemukan &&
-      !isSelesai &&
-      DateTime.now().difference(diperbaruiPada).inDays >
-          AppConst.batasHariLaporanLama;
+      !isSelesai && umurLaporanHari > AppConst.batasHariLaporanLama;
 
   static DateTime? _ts(dynamic v) => v is Timestamp ? v.toDate() : null;
 
